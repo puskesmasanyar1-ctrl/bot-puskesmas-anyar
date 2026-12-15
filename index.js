@@ -11,6 +11,10 @@ const pino = require('pino');
 // NOMOR WA YANG DIJADIKAN BOT, FORMAT 62 + NOMOR TANPA 0
 const NOMOR_HP = '6285172061331';
 
+// LOKASI FOLDER SESI WA. Di komputer sendiri cukup 'auth'.
+// Di Render (dengan Disk), isi environment variable AUTH_DIR, misalnya /var/data/auth
+const AUTH_DIR = process.env.AUTH_DIR || 'auth';
+
 // NOMOR ADMIN/PETUGAS (sebaiknya BERBEDA dari nomor bot)
 const NOMOR_ADMIN = '6285172061331';
 
@@ -350,7 +354,7 @@ const ANGKA = {
 };
 
 async function startBot() {
-    const { state, saveCreds } = await useMultiFileAuthState('auth');
+    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     const { version } = await fetchLatestBaileysVersion();
     console.log('Pakai WA versi:', version);
 
