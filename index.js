@@ -17,10 +17,15 @@ async function startBot() {
         browser: ['UPT Puskesmas Anyar', 'Chrome', '1.0']
     });
 
-    // PAIRING CODE - ganti nomor di bawah kalau ganti HP
-    if (!sock.authState.creds.registered) {
-        const nomorHP = '6285172061331'; // Nomor WA Puskesmas Anyar tanpa +
-        setTimeout(async () => {
+       // PAIRING CODE - tunggu koneksi dulu baru minta kode
+    let sudahMintaKode = false;
+    sock.ev.on('connection.update', async (update) => {
+        const { connection } = update;
+        if (connection === 'connecting' && !sock.authState.creds.registered && !sudahMintaKode) {
+            sudahMintaKode = true;
+            const nomorHP = '6285172061331';
+            // Tunggu 5 detik biar koneksi stabil
+            await new Promise(r => setTimeout(r, 5000));
             try {
                 const code = await sock.requestPairingCode(nomorHP);
                 console.log('=================================');
@@ -28,10 +33,11 @@ async function startBot() {
                 console.log('Masukkan kode ini di WA > Perangkat Tertaut > Tautkan dengan Nomor Telepon');
                 console.log('=================================');
             } catch (e) {
-                console.log('Gagal minta pairing code:', e);
+                console.log('Gagal minta pairing code, coba redeploy lagi:', e.message);
+                sudahMintaKode = false;
             }
-        }, 3000);
-    }
+        }
+    });
 
     sock.ev.on('creds.update', saveCreds);
 
