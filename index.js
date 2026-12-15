@@ -7,9 +7,24 @@ async function startBot() {
     const sock = makeWASocket({
         logger: pino({ level: 'silent' }),
         auth: state,
-        printQRInTerminal: true,
         browser: ['UPT Puskesmas Anyar', 'Chrome', '1.0']
     });
+
+    // PAIRING CODE - ganti nomor di bawah kalau ganti HP
+    if (!sock.authState.creds.registered) {
+        const nomorHP = '6285172061331'; // Nomor WA Puskesmas Anyar tanpa +
+        setTimeout(async () => {
+            try {
+                const code = await sock.requestPairingCode(nomorHP);
+                console.log('=================================');
+                console.log('KODE PAIRING KAMU: ' + code);
+                console.log('Masukkan kode ini di WA > Perangkat Tertaut > Tautkan dengan Nomor Telepon');
+                console.log('=================================');
+            } catch (e) {
+                console.log('Gagal minta pairing code:', e);
+            }
+        }, 3000);
+    }
 
     sock.ev.on('creds.update', saveCreds);
 
@@ -27,13 +42,9 @@ async function startBot() {
     sock.ev.on('messages.upsert', async ({ messages }) => {
         const msg = messages[0];
         if (!msg.message || msg.key.fromMe) return;
-
         const from = msg.key.remoteJid;
         const teks = (msg.message.conversation || msg.message.extendedTextMessage?.text || '').toLowerCase().trim();
-
-        const balas = async (text) => {
-            await sock.sendMessage(from, { text });
-        };
+        const balas = async (text) => { await sock.sendMessage(from, { text }); };
 
         if (['halo','hai','p','assalamualaikum','selamat pagi','selamat siang','selamat sore'].includes(teks)) {
             await balas(`Halo kak 👋 Selamat datang di *UPT Puskesmas Anyar*\n\nKetik *MENU* untuk lihat layanan, tarif & jam pelayanan.\nKetik *JAM* untuk lihat jam buka pelayanan.`);
@@ -76,5 +87,4 @@ async function startBot() {
         }
     });
 }
-
 startBot();
